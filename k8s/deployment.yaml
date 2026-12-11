@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenkins-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: jenkins-demo
+  template:
+    metadata:
+      labels:
+        app: jenkins-demo
+    spec:
+      containers:
+        - name: nginx
+          image: lekshmi0612/jenkins-k8s-demo:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
