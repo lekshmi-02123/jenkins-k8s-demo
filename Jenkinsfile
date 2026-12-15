@@ -6,43 +6,48 @@ pipeline {
         DOCKER_USER = 'lekshmi0612'
         IMAGE_NAME = 'jenkins-k8s-demo'
 
-        KUBECONFIG = '/var/lib/jenkins/.kube/config'
+        PATH = "C:\\Program Files\\Docker\\Docker\\resources\\bin;${env.PATH}"
+
+        KUBECONFIG = 'C:\\Users\\lekshmi\\minikube-config.yaml'
     }
 
     stages {
 
         stage('Verify Environment') {
             steps {
-                sh '''
-                    echo "Checking Docker installation..."
+                bat '''
+                    @echo off
+                    echo Checking Docker installation...
                     docker --version
-                    if [ $? -ne 0 ]; then exit 1; fi
+                    if errorlevel 1 exit /b 1
                 '''
             }
         }
 
         stage('Verify Kubernetes') {
             steps {
-                sh '''
-                    echo "Checking Kubernetes connection..."
+                bat '''
+                    @echo off
+                    echo Checking Kubernetes connection...
 
                     kubectl config current-context
-                    if [ $? -ne 0 ]; then exit 1; fi
+                    if errorlevel 1 exit /b 1
 
                     kubectl get nodes
-                    if [ $? -ne 0 ]; then exit 1; fi
+                    if errorlevel 1 exit /b 1
                 '''
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                sh '''
-                    echo "Building Docker Image..."
+                bat '''
+                    @echo off
+                    echo Building Docker Image...
 
-                    docker build -t $DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER .
+                    docker build -t %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER% .
 
-                    if [ $? -ne 0 ]; then exit 1; fi
+                    if errorlevel 1 exit /b 1
                 '''
             }
         }
@@ -54,19 +59,19 @@ pipeline {
                     usernameVariable: 'DOCKER_USERNAME',
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
-                    sh '''
-                        echo "Logging into Docker Hub..."
+                    bat '''
+                        @echo off
+                        echo Logging into Docker Hub...
 
-                        echo "$DOCKER_TOKEN" | docker login \
-                            --username "$DOCKER_USERNAME" --password-stdin
+                        powershell -NoProfile -NonInteractive -Command "$env:DOCKER_TOKEN | docker login --username $env:DOCKER_USERNAME --password-stdin"
 
-                        if [ $? -ne 0 ]; then exit 1; fi
+                        if errorlevel 1 exit /b 1
 
-                        echo "Pushing Docker Image..."
+                        echo Pushing Docker Image...
 
-                        docker push $DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER
+                        docker push %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
 
-                        if [ $? -ne 0 ]; then exit 1; fi
+                        if errorlevel 1 exit /b 1
                     '''
                 }
             }
@@ -74,20 +79,21 @@ pipeline {
 
         stage('Deploy to Kubernetes') {
             steps {
-                sh '''
-                    echo "Deploying application to Kubernetes..."
+                bat '''
+                    @echo off
+                    echo Deploying application to Kubernetes...
 
                     kubectl apply -f k8s/deployment.yaml
-                    if [ $? -ne 0 ]; then exit 1; fi
+                    if errorlevel 1 exit /b 1
 
                     kubectl apply -f k8s/service.yaml
-                    if [ $? -ne 0 ]; then exit 1; fi
+                    if errorlevel 1 exit /b 1
 
-                    kubectl set image deployment/jenkins-demo nginx=$DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER
-                    if [ $? -ne 0 ]; then exit 1; fi
+                    kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                    if errorlevel 1 exit /b 1
 
                     kubectl rollout status deployment/jenkins-demo --timeout=180s
-                    if [ $? -ne 0 ]; then exit 1; fi
+                    if errorlevel 1 exit /b 1
                 '''
             }
         }
@@ -96,7 +102,7 @@ pipeline {
     post {
         always {
             echo 'Cleaning up Docker credentials...'
-            sh(returnStatus: true, script: 'docker logout')
+            bat(returnStatus: true, script: 'docker logout')
         }
 
         success {
