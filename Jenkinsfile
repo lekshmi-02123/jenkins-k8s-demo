@@ -12,7 +12,11 @@ pipeline {
                 sh 'docker build -t $DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER .'
             }
         }
-
+        stage('Test WSL Access') {
+            steps {
+                sh 'C:/Windows/System32/wsl.exe -d Ubuntu -- kubectl get nodes'
+            }
+        }
         stage('Push to Docker Hub') {
             steps {
                 withCredentials([usernamePassword(
